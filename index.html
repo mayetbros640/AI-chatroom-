@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Squad — Step 7</title>
+  <style>
+    :root {
+      --bg-outer: #090d16;
+      --bg-panel: #0f1624;
+      --bg-card: #161f33;
+      --bg-input: #141c2e;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-focus: rgba(56, 189, 248, 0.55);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --accent: #38bdf8;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Helvetica, Arial, sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--text);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .chat-app {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      height: 100%;
+      max-height: 840px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 1. MINIMAL HEADER */
+    .chat-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+    }
+
+    .mode-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .mode-dot.live {
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .icon-btn.confirm {
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.5);
+      background: rgba(248, 113, 113, 0.14);
+    }
+
+    /* 2. SPACIOUS MESSAGE FEED */
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .messages-area::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .messages-area::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+    }
+
+    .message-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      animation: fadeUp 0.18s ease-out;
+    }
+
+    .message-row.user {
+      align-items: flex-end;
+    }
+
+    .message-row.ai {
+      align-items: flex-start;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-card {
+      font-size: 14.2px;
+      line-height: 1.55;
+      border-radius: 12px;
+      padding: 11px 15px;
+      word-wrap: break-word;
+    }
+
+    .message-row.user .msg-card {
+      max-width: min(86%, 560px);
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #f8fafc;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-row.ai .msg-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--model-color, var(--accent));
+      border-top-left-radius: 4px;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .sender-name {
+      font-size: 12.5px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .sender-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .msg-time {
+      font-size: 11px;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .msg-text {
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    .msg-top-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--dim);
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--text);
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(148, 163, 184, 0.08);
+    }
+
+    .copy-btn.copied {
+      color: #34d399;
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .next-round-btn {
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      margin-left: auto;
+      transition: all 0.15s ease;
+    }
+
+    .next-round-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .next-round-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .msg-error {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #fca5a5;
+    }
+
+    .mention-tag {
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Clean Markdown formatting inside AI replies */
+    .md-content {
+      white-space: normal;
+    }
+
+    .md-content p {
+      margin-bottom: 8px;
+    }
+
+    .md-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .md-content strong {
+      color: #f8fafc;
+      font-weight: 650;
+    }
+
+    .md-content em {
+      font-style: italic;
+      color: #cbd5e1;
+    }
+
+    .md-content ul,
+    .md-content ol {
+      margin: 6px 0 8px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .md-content li {
+      line-height: 1.5;
+    }
+
+    .md-content code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #7dd3fc;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .md-content pre {
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+
+    .md-content pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .member-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .member-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .persona-input {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 44px;
+      outline: none;
+    }
+
+    .persona-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .thinking-row {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 4px 2px;
+    }
+
+    .thinking-row.visible {
+      display: flex;
+    }
+
+    .pulse-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .pulse-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    .pulse-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .pulse-dots span:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes pulse {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.75); }
+      40% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* 3. SIMPLE COMPOSER */
+    .composer {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .quick-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .quick-tags::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tag-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .tag-btn:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .tag-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+
+    .tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .input-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 6px 6px 14px;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-bar:focus-within {
+      border-color: var(--border-focus);
+    }
+
+    .message-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      padding: 6px 0;
+    }
+
+    .message-input::placeholder {
+      color: var(--dim);
+    }
+
+    .send-btn {
+      height: 36px;
+      padding: 0 15px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #08101c;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .send-btn:hover {
+      opacity: 0.9;
+    }
+
+    .send-btn.stop-mode {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .settings-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .danger-btn {
+      background: rgba(248, 113, 113, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .danger-btn.confirm {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #ef4444;
+    }
+
+    /* SETTINGS DRAWER */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.68);
+      display: none;
+      justify-content: flex-end;
+      z-index: 10;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .settings-drawer {
+      width: min(360px, 100%);
+      height: 100%;
+      background: #111827;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 18px;
+      gap: 18px;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .section-help {
+      font-size: 12px;
+      color: var(--dim);
+      line-height: 1.45;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .switch-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .switch-btn.active {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .field-input {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .save-keys-btn {
+      margin-top: 6px;
+      background: var(--accent);
+      color: #08101c;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .status-toast {
+      font-size: 12px;
+      color: #34d399;
+      min-height: 16px;
+    }
+
+    .member-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .member-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--dim);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .remove-btn:hover {
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    .add-member-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-input {
+      width: 36px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-panel);
+      padding: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .secondary-btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .secondary-btn:hover {
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 0;
+      }
+      .chat-app {
+        border-radius: 0;
+        border: none;
+        max-height: none;
+      }
+      .chat-header {
+        padding: 11px 14px;
+      }
+      .brand-icon {
+        width: 30px;
+        height: 30px;
+      }
+      .brand-title {
+        font-size: 15px;
+      }
+      .mode-pill {
+        padding: 4px;
+      }
+      .mode-pill-text {
+        display: none;
+      }
+      .settings-label-text {
+        display: none;
+      }
+      .icon-btn {
+        padding: 7px 9px;
+      }
+      .messages-area {
+        padding: 14px 12px 10px 12px;
+        gap: 11px;
+      }
+      .msg-card {
+        font-size: 13.8px;
+        padding: 10px 12px;
+      }
+      .composer {
+        padding: 10px 12px 12px 12px;
+        gap: 8px;
+      }
+      .tag-btn {
+        padding: 5px 10px;
+        font-size: 11.5px;
+      }
+      .next-round-btn {
+        padding: 5px 10px;
+        font-size: 11.5px;
+      }
+      .next-round-label {
+        display: none;
+      }
+      .send-btn {
+        height: 38px;
+        padding: 0 14px;
+      }
+      .copy-btn {
+        padding: 2px 6px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-app">
+    <!-- 1. MINIMAL HEADER -->
+    <header class="chat-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"></path>
+          </svg>
+        </div>
+        <span class="brand-title">AI Squad</span>
+        <span class="mode-pill" id="modePill">
+          <span class="mode-dot" id="modeDot"></span>
+          <span class="mode-pill-text" id="modeLabel">Demo</span>
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="settings-label-text">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. SPACIOUS MESSAGE FEED -->
+    <main class="messages-area" id="messagesArea">
+      <div class="thinking-row" id="thinkingRow">
+        <span class="pulse-dots"><span></span><span></span><span></span></span>
+        <span id="thinkingText">Thinking...</span>
+      </div>
+    </main>
+
+    <!-- 3. SIMPLE COMPOSER -->
+    <div class="composer">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="quick-tags" id="quickTags" style="flex:1;"></div>
+        <button type="button" class="next-round-btn" id="nextRoundBtn" aria-label="Next round"><span class="next-round-label">Next round </span>↻</button>
+      </div>
+      <form class="input-bar" id="chatForm">
+        <input
+          type="text"
+          id="messageInput"
+          class="message-input"
+          placeholder="Message everyone, or tap an AI above..."
+          autocomplete="off"
+        />
+        <button type="submit" class="send-btn" id="sendBtn">Send</button>
+      </form>
+    </div>
+
+    <!-- SETTINGS DRAWER -->
+    <div class="drawer-backdrop" id="drawerBackdrop">
+      <aside class="settings-drawer" aria-label="Settings">
+        <div class="drawer-header">
+          <span class="drawer-title">Settings</span>
+          <button type="button" class="icon-btn" id="closeSettingsBtn">Done</button>
+        </div>
+
+        <!-- Mode -->
+        <div class="section">
+          <span class="section-title">Reply Mode</span>
+          <div class="mode-switch">
+            <button type="button" class="switch-btn active" id="demoModeBtn">Demo (Free)</button>
+            <button type="button" class="switch-btn" id="liveModeBtn">Live API</button>
+          </div>
+          <p class="section-help">
+            Demo mode works offline with no keys. Live API uses your own free-tier keys stored only in this browser.
+          </p>
+        </div>
+
+        <!-- API Keys -->
+        <div class="section">
+          <span class="section-title">Free API Keys</span>
+          <label class="field-label" for="geminiKeyInput">Google AI Studio Key (for Gemini)</label>
+          <input type="password" id="geminiKeyInput" class="field-input" placeholder="Paste Gemini key..." />
+
+          <label class="field-label" for="geminiModelSelect">Gemini Model</label>
+          <select id="geminiModelSelect" class="field-input">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Best free tier)</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash (Recommended)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Latest Flash)</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+          </select>
+
+          <label class="field-label" for="openRouterKeyInput">OpenRouter Key (for Claude, ChatGPT, Llama & more)</label>
+          <input type="password" id="openRouterKeyInput" class="field-input" placeholder="Paste OpenRouter key..." />
+
+          <button type="button" class="save-keys-btn" id="saveSettingsBtn">Save keys & mode</button>
+          <div class="status-toast" id="settingsToast"></div>
+        </div>
+
+        <!-- Manage AIs -->
+        <div class="section">
+          <span class="section-title">AI Members</span>
+          <div class="member-list" id="memberList"></div>
+          <div class="add-member-row">
+            <input type="color" id="newAiColor" class="color-input" value="#2dd4bf" aria-label="Pick color" />
+            <input type="text" id="newAiName" class="field-input" placeholder="New AI name (e.g. Mistral)" />
+            <button type="button" class="secondary-btn" id="addAiBtn">Add</button>
+          </div>
+          <input type="text" id="newAiModel" class="field-input" placeholder="Optional OpenRouter model ID (e.g. mistralai/mistral-7b-instruct:free)" />
+        </div>
+
+        <!-- Chat Actions -->
+        <div class="section">
+          <span class="section-title">Chat History</span>
+          <div class="settings-actions">
+            <button type="button" class="secondary-btn" id="exportBtn">Export (.txt)</button>
+            <button type="button" class="danger-btn" id="clearBtn">Clear chat</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const HISTORY_KEY = "ai_squad_history_v3";
+    const CONFIG_KEY = "ai_squad_config_v3";
+
+    const DEFAULT_MEMBERS = [
+      { id: "gemini", name: "Gemini", color: "#38bdf8", provider: "gemini", model: "gemini-3.5-flash-lite", builtin: true, persona: "Helpful, upbeat, and visual. Loves clear, practical ideas." },
+      { id: "claude", name: "Claude", color: "#fb923c", provider: "openrouter", model: "anthropic/claude-3.5-haiku", builtin: true, persona: "Thoughtful, calm, and nuanced. Points out trade-offs clearly." },
+      { id: "chatgpt", name: "ChatGPT", color: "#34d399", provider: "openrouter", model: "openai/gpt-4o-mini", builtin: true, persona: "Practical and structured. Gives concise, actionable tips." },
+      { id: "llama", name: "Llama", color: "#a78bfa", provider: "openrouter", model: "meta-llama/llama-3.3-70b-instruct:free", builtin: true, persona: "Curious, playful, open-source mindset. Keeps things creative." }
+    ];
+
+    const DEFAULT_CONFIG = {
+      mode: "demo",
+      geminiKey: "",
+      openRouterKey: "",
+      members: DEFAULT_MEMBERS
+    };
+
+    // DOM Elements
+    const messagesArea = document.getElementById("messagesArea");
+    const thinkingRow = document.getElementById("thinkingRow");
+    const thinkingText = document.getElementById("thinkingText");
+    const quickTags = document.getElementById("quickTags");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const exportBtn = document.getElementById("exportBtn");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const modeDot = document.getElementById("modeDot");
+    const modeLabel = document.getElementById("modeLabel");
+
+    // Settings Elements
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const openSettingsBtn = document.getElementById("openSettingsBtn");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const demoModeBtn = document.getElementById("demoModeBtn");
+    const liveModeBtn = document.getElementById("liveModeBtn");
+    const nextRoundBtn = document.getElementById("nextRoundBtn");
+    const geminiKeyInput = document.getElementById("geminiKeyInput");
+    const geminiModelSelect = document.getElementById("geminiModelSelect");
+    const openRouterKeyInput = document.getElementById("openRouterKeyInput");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const settingsToast = document.getElementById("settingsToast");
+    const memberList = document.getElementById("memberList");
+    const newAiColor = document.getElementById("newAiColor");
+    const newAiName = document.getElementById("newAiName");
+    const newAiModel = document.getElementById("newAiModel");
+    const addAiBtn = document.getElementById("addAiBtn");
+
+    let config = loadJSON(CONFIG_KEY, DEFAULT_CONFIG);
+    if (!Array.isArray(config.members) || config.members.length === 0) {
+      config.members = [...DEFAULT_MEMBERS];
+    }
+    // Auto-fix shut-down Gemini 2.0 model IDs from earlier saved settings
+    let migrated = false;
+    config.members.forEach((m) => {
+      if (m.provider === "gemini" && (!m.model || m.model.startsWith("gemini-2.0-") || m.model === "gemini-flash-latest")) {
+        m.model = "gemini-3.6-flash";
+        migrated = true;
+      }
+    });
+    config.members.forEach((m) => {
+      if (typeof m.persona !== "string") {
+        const def = DEFAULT_MEMBERS.find((d) => d.id === m.id);
+        m.persona = def ? def.persona : "Friendly, concise group chat member.";
+        migrated = true;
+      }
+    });
+    if (migrated) {
+      saveJSON(CONFIG_KEY, config);
+    }
+    let messages = [];
+    let selectedTag = "@All";
+    let replyQueue = [];
+    let isReplying = false;
+    let activeAbort = null;
+    let demoTimer = null;
+    let clearArmed = false;
+    let clearTimer = null;
+
+    // Safe storage helpers
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function getTimeNow() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function copyTextSafe(text, onDone) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+      } else {
+        fallbackCopy(text, onDone);
+      }
+    }
+
+    function fallbackCopy(text, onDone) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      if (onDone) onDone();
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatMentions(text) {
+      const names = config.members.map((m) => m.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const pattern = new RegExp(`@(All|${names.join("|")})\\b`, "gi");
+      return escapeHTML(text).replace(pattern, (m) => `<span class="mention-tag">${m}</span>`);
+    }
+
+    function applyInlineMarkdown(escapedLine) {
+      const names = config.members.map((m) => m.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const mentionRe = new RegExp(`@(All|${names.join("|")})\\b`, "gi");
+      return escapedLine
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<em>$2</em>")
+        .replace(mentionRe, (m) => `<span class="mention-tag">${m}</span>`);
+    }
+
+    function renderMarkdown(rawText) {
+      // Pull out fenced code blocks first so their contents stay untouched
+      const codeBlocks = [];
+      const withPlaceholders = rawText.replace(/```(?:[a-zA-Z0-9_-]+)?\n?([\s\S]*?)```/g, (_, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${escapeHTML(code.replace(/\n$/, ""))}</code></pre>`);
+        return `\n@@CODEBLOCK_${idx}@@\n`;
+      });
+
+      const lines = withPlaceholders.split("\n");
+      let html = "";
+      let listType = null;
+
+      function closeList() {
+        if (listType) {
+          html += `</${listType}>`;
+          listType = null;
+        }
+      }
+
+      for (const rawLine of lines) {
+        const trimmed = rawLine.trim();
+        const blockMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+        if (blockMatch) {
+          closeList();
+          html += codeBlocks[Number(blockMatch[1])];
+          continue;
+        }
+        if (!trimmed) {
+          closeList();
+          continue;
+        }
+        const ulMatch = trimmed.match(/^[-*]\s+(.*)$/);
+        if (ulMatch) {
+          if (listType !== "ul") {
+            closeList();
+            html += "<ul>";
+            listType = "ul";
+          }
+          html += `<li>${applyInlineMarkdown(escapeHTML(ulMatch[1]))}</li>`;
+          continue;
+        }
+        const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+        if (olMatch) {
+          if (listType !== "ol") {
+            closeList();
+            html += "<ol>";
+            listType = "ol";
+          }
+          html += `<li>${applyInlineMarkdown(escapeHTML(olMatch[1]))}</li>`;
+          continue;
+        }
+        closeList();
+        html += `<p>${applyInlineMarkdown(escapeHTML(trimmed))}</p>`;
+      }
+      closeList();
+      return html || `<p>${escapeHTML(rawText)}</p>`;
+    }
+
+    // Update top mode indicator
+    function updateModeUI() {
+      const isLive = config.mode === "live";
+      modeDot.classList.toggle("live", isLive);
+      modeLabel.textContent = isLive ? "Live API" : "Demo";
+      demoModeBtn.classList.toggle("active", !isLive);
+      liveModeBtn.classList.toggle("active", isLive);
+    }
+
+    // Render quick @mention chips
+    function renderQuickTags() {
+      quickTags.innerHTML = "";
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "tag-btn" + (selectedTag === "@All" ? " active" : "");
+      allBtn.dataset.tag = "@All";
+      allBtn.textContent = "Everyone";
+      quickTags.appendChild(allBtn);
+
+      config.members.forEach((ai) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const tag = "@" + ai.name;
+        btn.className = "tag-btn" + (selectedTag.toLowerCase() === tag.toLowerCase() ? " active" : "");
+        btn.dataset.tag = tag;
+
+        const dot = document.createElement("span");
+        dot.className = "tag-dot";
+        dot.style.backgroundColor = ai.color;
+
+        const label = document.createElement("span");
+        label.textContent = ai.name;
+
+        btn.appendChild(dot);
+        btn.appendChild(label);
+        quickTags.appendChild(btn);
+      });
+    }
+
+    // Render member list inside Settings
+    function renderMemberList() {
+      memberList.innerHTML = "";
+      config.members.forEach((ai) => {
+        const item = document.createElement("div");
+        item.className = "member-card";
+
+        const topRow = document.createElement("div");
+        topRow.className = "member-card-top";
+
+        const left = document.createElement("div");
+        left.className = "member-item-left";
+
+        const dot = document.createElement("span");
+        dot.className = "tag-dot";
+        dot.style.backgroundColor = ai.color;
+
+        const name = document.createElement("span");
+        name.textContent = ai.name;
+
+        left.appendChild(dot);
+        left.appendChild(name);
+        topRow.appendChild(left);
+
+        if (!ai.builtin) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "remove-btn";
+          remove.textContent = "Remove";
+          remove.addEventListener("click", () => {
+            config.members = config.members.filter((m) => m.id !== ai.id);
+            if (selectedTag.toLowerCase() === `@${ai.name.toLowerCase()}`) {
+              selectedTag = "@All";
+            }
+            saveJSON(CONFIG_KEY, config);
+            renderMemberList();
+            renderQuickTags();
+          });
+          topRow.appendChild(remove);
+        }
+
+        const personaBox = document.createElement("textarea");
+        personaBox.className = "persona-input";
+        personaBox.placeholder = `Personality for ${ai.name}...`;
+        personaBox.value = ai.persona || "";
+        personaBox.addEventListener("input", () => {
+          ai.persona = personaBox.value;
+          saveJSON(CONFIG_KEY, config);
+        });
+
+        item.appendChild(topRow);
+        item.appendChild(personaBox);
+        memberList.appendChild(item);
+      });
+    }
+
+    // Render a single message card
+    function renderMessageToDOM(msg) {
+      const row = document.createElement("div");
+      row.className = `message-row ${msg.isUser ? "user" : "ai"}`;
+
+      const card = document.createElement("div");
+      card.className = "msg-card";
+
+      if (msg.isUser) {
+        const body = document.createElement("div");
+        body.className = "msg-text md-content";
+        body.innerHTML = renderMarkdown(msg.text);
+        card.appendChild(body);
+      } else {
+        const ai = config.members.find((m) => m.id === msg.senderId) || {
+          name: msg.senderName || "AI",
+          color: msg.senderColor || "#38bdf8"
+        };
+        card.style.setProperty("--model-color", ai.color);
+
+        const top = document.createElement("div");
+        top.className = "msg-top";
+
+        const sender = document.createElement("span");
+        sender.className = "sender-name";
+        sender.style.color = ai.color;
+        const dot = document.createElement("span");
+        dot.className = "sender-dot";
+        dot.style.backgroundColor = ai.color;
+        sender.appendChild(dot);
+        sender.appendChild(document.createTextNode(ai.name));
+
+        const rightMeta = document.createElement("div");
+        rightMeta.className = "msg-top-right";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", () => {
+          copyTextSafe(msg.text, () => {
+            copyBtn.textContent = "Copied";
+            copyBtn.classList.add("copied");
+            setTimeout(() => {
+              copyBtn.textContent = "Copy";
+              copyBtn.classList.remove("copied");
+            }, 1500);
+          });
+        });
+
+        const time = document.createElement("span");
+        time.className = "msg-time";
+        time.textContent = msg.time;
+
+        rightMeta.appendChild(copyBtn);
+        rightMeta.appendChild(time);
+
+        top.appendChild(sender);
+        top.appendChild(rightMeta);
+
+        const body = document.createElement("div");
+        body.className = "msg-text";
+        body.innerHTML = formatMentions(msg.text);
+
+        card.appendChild(top);
+        card.appendChild(body);
+
+        if (msg.error) {
+          const err = document.createElement("div");
+          err.className = "msg-error";
+          err.textContent = msg.error;
+          card.appendChild(err);
+        }
+      }
+
+      row.appendChild(card);
+      messagesArea.insertBefore(row, thinkingRow);
+      messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function addMessage({ sender = null, text, isUser = false, error = "", save = true }) {
+      const msg = {
+        id: Date.now() + "-" + Math.random().toString(16).slice(2),
+        senderId: sender ? sender.id : null,
+        senderName: sender ? sender.name : null,
+        senderColor: sender ? sender.color : null,
+        text,
+        isUser,
+        error,
+        time: getTimeNow()
+      };
+      messages.push(msg);
+      renderMessageToDOM(msg);
+      if (save) saveJSON(HISTORY_KEY, messages);
+    }
+
+    // Decide which AIs should reply
+    function getTargets(text) {
+      const matched = config.members.filter((ai) =>
+        new RegExp(`@${ai.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text)
+      );
+      if (matched.length > 0) return matched;
+      if (selectedTag !== "@All") {
+        const chosen = config.members.find((m) => `@${m.name.toLowerCase()}` === selectedTag.toLowerCase());
+        if (chosen) return [chosen];
+      }
+      return [...config.members];
+    }
+
+    // Build a shared transcript of the last 10 messages so AIs can reply to each other
+    function buildGroupTranscript() {
+      return messages
+        .slice(-10)
+        .map((m) => {
+          const speaker = m.isUser ? "User" : (m.senderName || "AI");
+          return `${speaker}: ${m.text}`;
+        })
+        .join("\n");
+    }
+
+    // Simulated reply (Demo Mode or fallback) — reacts to the previous AI too!
+    function getDemoReply(ai, userText) {
+      const lower = userText.toLowerCase();
+      const prevMsg = messages.length > 0 ? messages[messages.length - 1] : null;
+      const prevWasAi = prevMsg && !prevMsg.isUser && prevMsg.senderId !== ai.id;
+
+      if (lower.includes("hi") || lower.includes("hello") || lower.includes("hey")) {
+        return prevWasAi
+          ? `Echoing ${prevMsg.senderName} — hey there! Glad to be in the squad.`
+          : `Hey! ${ai.name} here — ready whenever you are.`;
+      }
+      if (lower.includes("joke")) {
+        const jokes = {
+          gemini: "Why did the developer go broke? Because they used up all their cache!",
+          claude: "I'd tell you a UDP joke, but you might not get it.",
+          chatgpt: "Why do programmers prefer dark mode? Because light attracts bugs!",
+          llama: "My favorite bug? The one that disappears the moment you show someone."
+        };
+        const joke = jokes[ai.id] || "What's a computer's favorite snack? Microchips!";
+        return prevWasAi ? `Hard to top ${prevMsg.senderName}'s line, so here's mine: ${joke}` : joke;
+      }
+      if (lower.includes("free")) {
+        return `${ai.name} checking in: this app is still R0 in Demo mode, and works with free API keys in Settings.`;
+      }
+      if (prevWasAi) {
+        return `[Demo] Building on what ${prevMsg.senderName} just said about "${userText.slice(0, 40)}" — I'd keep it simple and test one idea at a time.`;
+      }
+      return `[Demo] ${ai.name} heard "${userText.slice(0, 60)}". Add a free API key in Settings to unlock live replies!`;
+    }
+
+    // Live API call (Gemini or OpenRouter) with shared group context
+    async function fetchLiveReply(ai, signal) {
+      const transcript = buildGroupTranscript();
+      const personaLine = ai.persona ? ` Personality: ${ai.persona}` : "";
+      const systemNote = `You are ${ai.name} in a casual multi-AI group chat with the user and other AIs.${personaLine} Read the recent conversation below, react naturally to the user and any previous AI messages when relevant, and keep your reply concise (1-3 short sentences). You may use light Markdown (**bold**, bullet lists, or code blocks) when helpful. Do not prefix your reply with "${ai.name}:".`;
+      const promptWithContext = `Recent group chat:\n${transcript}\n\nReply now as ${ai.name}:`;
+
+      if (ai.provider === "gemini") {
+        if (!config.geminiKey) {
+          throw new Error("No Gemini key saved in Settings.");
+        }
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ai.model)}:generateContent?key=${encodeURIComponent(config.geminiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemNote }] },
+            contents: [{ role: "user", parts: [{ text: promptWithContext }] }]
+          })
+        });
+        if (!res.ok) {
+          let detail = "";
+          try {
+            const errData = await res.json();
+            detail = errData?.error?.message ? ` — ${errData.error.message}` : "";
+          } catch (e) {}
+          throw new Error(`Gemini API error (${res.status})${detail}`);
+        }
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error("Empty response from Gemini.");
+        return text.trim();
+      }
+
+      if (!config.openRouterKey) {
+        throw new Error("No OpenRouter key saved in Settings.");
+      }
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${config.openRouterKey}`
+        },
+        body: JSON.stringify({
+          model: ai.model || "meta-llama/llama-3.3-70b-instruct:free",
+          messages: [
+            { role: "system", content: systemNote },
+            { role: "user", content: promptWithContext }
+          ]
+        })
+      });
+      if (!res.ok) {
+        let detail = "";
+        try {
+          const errData = await res.json();
+          detail = errData?.error?.message ? ` — ${errData.error.message}` : "";
+        } catch (e) {}
+        throw new Error(`OpenRouter error (${res.status})${detail}`);
+      }
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content;
+      if (!text) throw new Error("Empty response from OpenRouter.");
+      return text.trim();
+    }
+
+    function setReplyingUI(active) {
+      isReplying = active;
+      nextRoundBtn.disabled = active;
+      sendBtn.textContent = active ? "Stop" : "Send";
+      sendBtn.classList.toggle("stop-mode", active);
+      if (!active) {
+        thinkingRow.classList.remove("visible");
+      }
+    }
+
+    function stopReplies() {
+      replyQueue = [];
+      if (activeAbort) {
+        activeAbort.abort();
+        activeAbort = null;
+      }
+      if (demoTimer) {
+        clearTimeout(demoTimer);
+        demoTimer = null;
+      }
+      setReplyingUI(false);
+    }
+
+    // Process queued AI replies one at a time
+    async function processQueue() {
+      if (replyQueue.length === 0) {
+        activeAbort = null;
+        setReplyingUI(false);
+        return;
+      }
+
+      setReplyingUI(true);
+      const { ai, userText } = replyQueue.shift();
+
+      thinkingText.textContent = `${ai.name} is thinking...`;
+      thinkingRow.classList.add("visible");
+      messagesArea.scrollTop = messagesArea.scrollHeight;
+
+      if (config.mode === "live") {
+        activeAbort = new AbortController();
+        try {
+          const reply = await fetchLiveReply(ai, activeAbort.signal);
+          activeAbort = null;
+          addMessage({ sender: ai, text: reply });
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            activeAbort = null;
+            return;
+          }
+          activeAbort = null;
+          addMessage({
+            sender: ai,
+            text: getDemoReply(ai, userText),
+            error: `Fallback to Demo: ${err.message}`
+          });
+        }
+        processQueue();
+      } else {
+        const delay = 550 + Math.floor(Math.random() * 450);
+        demoTimer = setTimeout(() => {
+          demoTimer = null;
+          addMessage({ sender: ai, text: getDemoReply(ai, userText) });
+          processQueue();
+        }, delay);
+      }
+    }
+
+    function seedWelcome() {
+      addMessage({
+        sender: config.members[0],
+        text: "Welcome to your simplified AI Squad room! Tap any name below to focus on one AI, or keep Everyone selected."
+      });
+      addMessage({
+        sender: config.members[1] || config.members[0],
+        text: "Open Settings anytime to add custom AIs or switch from Demo mode to Live API using free-tier keys."
+      });
+    }
+
+    // Quick-tag click handler
+    quickTags.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tag-btn");
+      if (!btn) return;
+      selectedTag = btn.dataset.tag;
+      renderQuickTags();
+      messageInput.placeholder =
+        selectedTag === "@All"
+          ? "Message everyone..."
+          : `Message ${selectedTag}...`;
+      messageInput.focus();
+    });
+
+    // Next round: let the targeted AIs keep replying to each other without typing
+    nextRoundBtn.addEventListener("click", () => {
+      if (isReplying || messages.length === 0) return;
+      const lastUser = [...messages].reverse().find((m) => m.isUser);
+      const topic = lastUser ? lastUser.text : "the previous messages";
+      const targets = getTargets(selectedTag === "@All" ? "" : selectedTag);
+      targets.forEach((ai) => replyQueue.push({ ai, userText: topic }));
+      processQueue();
+    });
+
+    // Send message handler
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (isReplying) {
+        stopReplies();
+        return;
+      }
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      const targets = getTargets(text);
+      addMessage({ text, isUser: true });
+      messageInput.value = "";
+      messageInput.focus();
+
+      targets.forEach((ai) => replyQueue.push({ ai, userText: text }));
+      if (!isReplying) processQueue();
+    });
+
+    // Export chat log as a plain .txt file
+    exportBtn.addEventListener("click", () => {
+      if (messages.length === 0) return;
+      const lines = messages.map((m) => {
+        const who = m.isUser ? "You" : (m.senderName || "AI");
+        return `[${m.time}] ${who}: ${m.text}`;
+      });
+      const blob = new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ai-squad-chat.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Clear chat (two-click confirm)
+    clearBtn.addEventListener("click", () => {
+      if (!clearArmed) {
+        clearArmed = true;
+        clearBtn.textContent = "Confirm?";
+        clearBtn.classList.add("confirm");
+        clearTimer = setTimeout(() => {
+          clearArmed = false;
+          clearBtn.textContent = "Clear chat";
+          clearBtn.classList.remove("confirm");
+        }, 3000);
+        return;
+      }
+      clearTimeout(clearTimer);
+      clearArmed = false;
+      clearBtn.textContent = "Clear chat";
+      clearBtn.classList.remove("confirm");
+
+      stopReplies();
+
+      messages = [];
+      messagesArea.querySelectorAll(".message-row").forEach((el) => el.remove());
+      saveJSON(HISTORY_KEY, messages);
+      seedWelcome();
+    });
+
+    // Settings drawer open/close
+    openSettingsBtn.addEventListener("click", () => {
+      geminiKeyInput.value = config.geminiKey || "";
+      openRouterKeyInput.value = config.openRouterKey || "";
+      const gem = config.members.find((m) => m.provider === "gemini");
+      if (gem && gem.model) geminiModelSelect.value = gem.model;
+      settingsToast.textContent = "";
+      renderMemberList();
+      drawerBackdrop.classList.add("open");
+    });
+
+    closeSettingsBtn.addEventListener("click", () => {
+      drawerBackdrop.classList.remove("open");
+    });
+
+    drawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === drawerBackdrop) {
+        drawerBackdrop.classList.remove("open");
+      }
+    });
+
+    demoModeBtn.addEventListener("click", () => {
+      config.mode = "demo";
+      updateModeUI();
+    });
+
+    liveModeBtn.addEventListener("click", () => {
+      config.mode = "live";
+      updateModeUI();
+    });
+
+    saveSettingsBtn.addEventListener("click", () => {
+      config.geminiKey = geminiKeyInput.value.trim();
+      config.openRouterKey = openRouterKeyInput.value.trim();
+      const gem = config.members.find((m) => m.provider === "gemini");
+      if (gem && geminiModelSelect.value) gem.model = geminiModelSelect.value;
+      saveJSON(CONFIG_KEY, config);
+      updateModeUI();
+      settingsToast.textContent = "Saved to this browser!";
+      setTimeout(() => { settingsToast.textContent = ""; }, 2500);
+    });
+
+    // Add custom AI member
+    addAiBtn.addEventListener("click", () => {
+      const name = newAiName.value.trim().replace(/^@+/, "");
+      if (!name) return;
+      const exists = config.members.some((m) => m.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        settingsToast.textContent = `${name} is already in the room.`;
+        return;
+      }
+      config.members.push({
+        id: name.toLowerCase().replace(/[^a-z0-9]/g, "") + "-" + Date.now(),
+        name,
+        color: newAiColor.value || "#2dd4bf",
+        provider: "openrouter",
+        model: newAiModel.value.trim() || "meta-llama/llama-3.3-70b-instruct:free",
+        persona: "Friendly, concise group chat member.",
+        builtin: false
+      });
+      newAiName.value = "";
+      newAiModel.value = "";
+      saveJSON(CONFIG_KEY, config);
+      renderMemberList();
+      renderQuickTags();
+      settingsToast.textContent = `Added ${name}!`;
+    });
+
+    // Init
+    updateModeUI();
+    renderQuickTags();
+    const savedHistory = loadJSON(HISTORY_KEY, null);
+    if (Array.isArray(savedHistory) && savedHistory.length > 0) {
+      messages = savedHistory;
+      messages.forEach(renderMessageToDOM);
+    } else {
+      seedWelcome();
+    }
+  </script>
+</body>
+</html>
